@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lreview</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233574f0'/%3E%3Cpath d='M10 8v10M5 13h10M18 23h9' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header id="topbar"></header>
+<div id="workspace">
+  <aside id="sidebar" aria-label="Files and threads"></aside>
+  <div class="resizer" data-resize="side" role="separator" aria-orientation="vertical"></div>
+  <main id="center">
+    <nav id="stackbar" aria-label="Pull request stack" hidden></nav>
+    <div id="tabs" role="tablist" aria-label="Open editors"></div>
+    <div id="editor"></div>
+    <section id="bottom" hidden aria-label="Usages"></section>
+  </main>
+  <div class="resizer" data-resize="chat" role="separator" aria-orientation="vertical"></div>
+  <aside id="chat" aria-label="Claude"></aside>
+</div>
+<footer id="statusbar"></footer>
+</body>
+</html>

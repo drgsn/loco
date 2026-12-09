@@ -1,0 +1,5 @@
+/lreview
+e2e/node_modules/
+e2e/.bin/
+e2e/shots/
+e2e/test-results/

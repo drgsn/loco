@@ -1,0 +1,72 @@
+#!/bin/sh
+# Start lreview for a git worktree and open it in the browser.
+# If lreview already runs for that worktree, open that one.
+# Usage: local-review [repo-dir]
+#        local-review stop [repo-dir]
+set -eu
+
+app_dir=$(dirname "$(readlink -f "$0")")
+
+action=start
+if [ "${1:-}" = stop ]; then
+  action=stop
+  shift
+fi
+root=$(git -C "${1:-.}" rev-parse --show-toplevel)
+# The per-worktree git dir, so each worktree gets its own server.
+state_file=$(git -C "$root" rev-parse --absolute-git-dir)/lreview-server
+log_file=$state_file.log
+
+pid=
+url=
+if [ -f "$state_file" ]; then
+  read -r pid url <"$state_file" || true
+fi
+
+# The PID alone is not proof: the OS can give a dead server's PID to another process.
+server_answers() {
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null &&
+    curl -fs -o /dev/null --max-time 2 "$url/api/info"
+}
+
+# Builds lreview, starts it on a free port, and sets pid and url.
+start_server() {
+  if ! (cd "$app_dir" && go build -o lreview .) >"$log_file" 2>&1; then
+    echo "lreview did not build. Log: $log_file" >&2
+    tail -5 "$log_file" >&2
+    exit 1
+  fi
+  nohup "$app_dir/lreview" -repo "$root" -addr 127.0.0.1:0 -open=false >>"$log_file" 2>&1 &
+  pid=$!
+  url=
+  for _ in $(seq 100); do
+    url=$(sed -n 's/^lreview listening on \([^ ]*\).*/\1/p' "$log_file")
+    [ -n "$url" ] && break
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.1
+  done
+  if [ -z "$url" ]; then
+    kill "$pid" 2>/dev/null || true
+    echo "lreview did not start. Log: $log_file" >&2
+    tail -5 "$log_file" >&2
+    exit 1
+  fi
+  echo "$pid $url" >"$state_file"
+}
+
+if [ "$action" = stop ]; then
+  if server_answers; then
+    kill "$pid"
+    echo "stopped lreview for $root"
+  else
+    echo "no lreview runs for $root"
+  fi
+  rm -f "$state_file"
+  exit 0
+fi
+
+if ! server_answers; then
+  start_server
+fi
+open "$url"
+echo "$url"
